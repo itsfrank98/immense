@@ -355,6 +355,7 @@ def test(df, users_embeddings_dict, field_name_id, field_name_label, mlp: MLP, c
 
     n_of_columns = 6 if bert else 7
     test_set = torch.zeros(len(df), n_of_columns)
+    y_true = np.array(df[field_name_label])
 
     if consider_content:
         posts_embs = torch.tensor(np.array(list(users_embeddings_dict.values())), dtype=torch.float32)
@@ -385,16 +386,16 @@ def test(df, users_embeddings_dict, field_name_id, field_name_label, mlp: MLP, c
             with torch.no_grad():
                 graph = graph.to(mod_rel.device)
                 rel_preds = mod_rel(graph, inference=True).cpu().detach().numpy()
-            safe_rel_part = torch.tensor(rel_preds[:, 0], dtype=torch.float32)
-            risky_rel_part = torch.tensor(rel_preds[:, 1], dtype=torch.float32)
+            rel_part_1 = torch.tensor(rel_preds[:, 0], dtype=torch.float32)
+            rel_part_2 = torch.tensor(rel_preds[:, 1], dtype=torch.float32)
         else:
             with torch.no_grad():
                 graph = graph.to(mod_rel.device)
                 rel_embs = mod_rel(graph, inference_for_embedding=True).cpu().detach().numpy()
-            safe_rel_part, risky_rel_part = test_random_forest(rel_embs, forest_rel)
+            rel_part_1, rel_part_2 = test_random_forest(rel_embs, forest_rel)
 
         index = 2 if bert else 3
-        test_set[:, index], test_set[:, index+1] = safe_rel_part, risky_rel_part
+        test_set[:, index], test_set[:, index+1] = rel_part_1, rel_part_2
 
     if consider_spat:
         mapper, inv_map_sp = create_mappers(users_embeddings_dict)
@@ -405,28 +406,27 @@ def test(df, users_embeddings_dict, field_name_id, field_name_label, mlp: MLP, c
             with torch.no_grad():
                 graph = graph.to(mod_spat.device)
                 spat_preds = mod_spat(graph, inference=False).cpu().detach().numpy()
-            safe_spat_part = torch.tensor(spat_preds[:, 0], dtype=torch.float32)        #  <--safe spat prob
-            risky_spat_part = torch.tensor(spat_preds[:, 1], dtype=torch.float32)      #  <-- risky spat prob
+            spat_part_1 = torch.tensor(spat_preds[:, 0], dtype=torch.float32)        #  <--safe spat prob
+            spat_part_2 = torch.tensor(spat_preds[:, 1], dtype=torch.float32)      #  <-- risky spat prob
         else:
             with torch.no_grad():
                 graph = graph.to(mod_spat.device)
                 spat_embs = mod_spat(graph, inference_for_embedding=True).cpu().detach().numpy()
-            safe_spat_part, risky_spat_part = test_random_forest(spat_embs, forest_spat)
+            spat_part_1, spat_part_2 = test_random_forest(spat_embs, forest_spat)
         index = 4 if bert else 5
-        test_set[:, index], test_set[:, index+1] = safe_spat_part, risky_spat_part
+        test_set[:, index], test_set[:, index+1] = spat_part_1, spat_part_2
 
     pred = mlp.test(test_set)
-    y_true = np.array(df[field_name_label])
 
-    plot_confusion_matrix(y_true=y_true, y_pred=pred)
-    print(classification_report(y_true=y_true, y_pred=pred))
+    """plot_confusion_matrix(y_true=y_true, y_pred=pred)
+    print(classification_report(y_true=y_true, y_pred=pred))"""
 
-    """pred_rel = np.argmax(rel_preds, 1)
-    pred_spat = np.argmax(spat_preds, 1)
+    pred_rel = rel_part_1 #np.argmax(rel_preds, 1)
+    pred_spat = spat_part_1 #np.argmax(spat_preds, 1)
     print("RELATIONAL")
 
     print(classification_report(y_true=y_true, y_pred=pred_rel))
     print("SPATIAL")
     print(classification_report(y_true=y_true, y_pred=pred_spat))
-    """
-    return classification_report(y_true=y_true, y_pred=pred, output_dict=True)
+
+    #return classification_report(y_true=y_true, y_pred=pred, output_dict=True)

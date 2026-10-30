@@ -75,7 +75,7 @@ def write_report(sheet, row, report):
         sheet.cell(row, col, float(value))
 
 
-def main_test(results_path="test_results_rf_w2v.xlsx"):
+def main_test(results_path="test_results_rf_w2v_onlyt.xlsx"):
     now = time.time()
     with open("parameters.yaml", 'r') as params_file:
         params = yaml.safe_load(params_file)
@@ -142,7 +142,7 @@ def main_test(results_path="test_results_rf_w2v.xlsx"):
     losses = ["weighted", "focal"]
 
     #(True, False, False),
-    confs = [(True, False, True), (True, True, False), (True, True, True), (False, False, True), (False, True, False), (False, True, True)]
+    confs = [(False, True, True)]#[(True, False, True), (True, True, False), (True, True, True), (False, False, True), (False, True, False), (False, True, True)]
     conf_nes = [(512, 512), (256, 256), (128, 128)]
     if bert:
         conf_nes.append((768, 768))
@@ -183,9 +183,9 @@ def main_test(results_path="test_results_rf_w2v.xlsx"):
                      spat_net_path=path_spat, field_name_id=field_name_id, field_name_label=field_label, bert=bert,
                      consider_content=consider_content, consider_rel=consider_rel, consider_spat=consider_spat,
                      separator=separator, forest_rel=forest_rel, forest_spat=forest_spat)
-                write_report(workbook[loss], table_rows[loss, conf_ne, conf], report)
+                #write_report(workbook[loss], table_rows[loss, conf_ne, conf], report)
                 # Preserve completed results if a later configuration fails.
-                workbook.save(results_path)
+                #workbook.save(results_path)
                 print(f"ELAPSED TIME: {time.time()-now}")
                 co += 1
     print(f"Classification reports saved to {results_path}")
