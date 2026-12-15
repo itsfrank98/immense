@@ -13,7 +13,7 @@ np.random.seed(123)
 
 
 if __name__ == "__main__":
-    with open("parameters.yaml", 'r') as params_file:
+    with open("parameters_GAB.yaml", 'r') as params_file:
         params = yaml.safe_load(params_file)
         dataset_general_params = params["dataset_general_params"]
         train_dataset_params = params["train_dataset_params"]
@@ -30,7 +30,6 @@ if __name__ == "__main__":
 
     consider_content = train_dataset_params["consider_content"]
     consider_rel = train_dataset_params["consider_rel"]
-    consider_spat = train_dataset_params["consider_spat"]
     separator = train_dataset_params["separator"]
     retrain = train_dataset_params["retrain"]
 
@@ -58,13 +57,13 @@ if __name__ == "__main__":
         if not exists(users_embs_path):
             posts_embs_dict = get_or_create_bert_post_embeddings(model_dir=models_dir, text_field_name=field_text,
                                                                  posts_df=posts_df, post_id_field_name=field_post_id)
+            print("BERT POST EMBEDDINGS CREATED")
             all_users_embs_dict = aggregate_bert_post_embeddings(users_df=train_df, posts_embs_dict=posts_embs_dict,
                                                                  posts_df=posts_df, account_id_field=field_user_id,
                                                                  post_id_field=field_post_id)
             save_to_pickle(users_embs_path, all_users_embs_dict)
         else:
             all_users_embs_dict = load_from_pickle(users_embs_path)
-
     percs = [2, 4, 8, 16, 32, 64, 75]
 
     for p in percs:

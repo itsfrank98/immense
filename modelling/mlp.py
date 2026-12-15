@@ -81,8 +81,18 @@ class MLP(torch.nn.Module):
     def predict_proba(self, X_test):
         self.eval()
         with torch.no_grad():
-            logits = self(torch.tensor(X_test, dtype=torch.float).to(self.device))
-            probs = F.softmax(logits, dim=-1)
+            x = torch.as_tensor(X_test, dtype=torch.float32, device=self.device)
+            out = self(x)
+
+            if self.loss == "focal":
+                probs = torch.sigmoid(out)
+            elif self.loss == "weighted":
+                probs = out.exp()
+            elif self.loss == "none":
+                probs = F.softmax(out, dim=-1)
+            else:
+                raise ValueError(f"Unknown loss: {self.loss}")
+
         return probs.cpu().numpy()
 
     def test(self, X_test):

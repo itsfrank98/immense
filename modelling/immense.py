@@ -49,10 +49,12 @@ def get_or_create_bert_post_embeddings(model_dir, posts_df, post_id_field_name, 
         embeddings = emb_gen.texts_to_vec(post_texts)
         print("TIME FOR EMBEDDING CREATION: ", time.time() - start_emb, "s")
         torch.save(embeddings, embs_path)
+        print(f"[BERT] Embeddings saved in {embs_path}")
 
     bert_embeddings = {}
     for post_id, embedding in zip(post_ids, embeddings):
         bert_embeddings[post_id] = embedding
+    print(len(bert_embeddings))
 
     return bert_embeddings
 
