@@ -84,11 +84,6 @@ def correct_edg_format(fname):
         f.close()
 
 
-def kfold(dim, splits):
-    prog = int(dim/splits)
-    folds_idx = np.arange(start=0, stop=dim, step=prog)
-    return folds_idx
-
 
 def plot_confusion_matrix(y_true, y_pred):
     mat = confusion_matrix(y_true=y_true, y_pred=y_pred)
@@ -140,3 +135,41 @@ def aggregate_bert_post_embeddings(users_df, posts_df, posts_embs_dict):
         aggregated_embeddings = torch.mean(torch.stack(user_posts_embeddings), dim=0)
         users_embs_dict[user] = aggregated_embeddings.detach()
     return users_embs_dict
+
+
+def read_edg_file(path, type_ids="int", type_pairs="list", mapper=None):
+    edges = []
+    with open(path, "r") as f:
+        for line in f.readlines():
+            values = line.strip().split("\t")
+            k1 = values[0]
+            k2 = values[1]
+            if type_ids == "int":
+                k1 = int(k1)
+                k2 = int(k2)
+            if mapper:
+                if k1 in mapper and k2 in mapper:
+                    n1 = mapper[k1]
+                    n2 = mapper[k2]
+                    edge = [n1, n2]
+                    if len(values) == 3:
+                        edge.append(float(values[2]))
+                    if type_pairs == "list":
+                        edges.append(edge)
+                    elif type_pairs == "tuple":
+                        edges.append(tuple(edge))
+            else:
+                edge = [k1, k2]
+                if len(values) == 3:
+                    edge.append(float(values[2]))
+                if type_pairs == "list":
+                    edges.append(edge)
+                elif type_pairs == "tuple":
+                    edges.append(tuple(edge))
+    return edges
+
+def write_edg_file(edges, path):
+    with open(path, "w") as f:
+        for ed in edges:
+            edge = "\t".join(map(str, ed))
+            f.write(f"{edge}\n")
